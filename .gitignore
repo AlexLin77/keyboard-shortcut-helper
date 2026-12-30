@@ -2,3 +2,7 @@
 dist/
 .DS_Store
 .gstack/
+
+# Editor settings, which contain paths specific to one Mac
+.vscode/
+.sourcekit-lsp/
