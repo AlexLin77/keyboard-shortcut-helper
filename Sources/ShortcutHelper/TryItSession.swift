@@ -5,31 +5,24 @@ import ShortcutCore
 final class TryItSession {
     private var monitor: Any?
 
-    /// `onInput` receives nil when the user presses Esc to stop.
-    init(tip: Tip, window: NSWindow, onInput: @escaping (UserInput?) -> Void) {
+    init(tip: Tip, window: NSWindow, onOutcome: @escaping (TryIt.Outcome) -> Void) {
         monitor = NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .leftMouseDown]) { [weak window] event in
             guard let window = window, event.window === window else { return event }
-            let modifiers = Self.modifiers(of: event)
-
+            let input: TryIt.RawInput
             if event.type == .keyDown {
                 if event.isARepeat { return nil }
-                let name = KeyName.name(keyCode: event.keyCode, characters: event.characters(byApplyingModifiers: []))
-                if name == "escape", !tip.keys.contains("escape") {
-                    onInput(nil)
-                } else {
-                    onInput(UserInput(modifiers: modifiers, action: .key(name)))
-                }
-                return nil
+                input = .key(code: event.keyCode, characters: event.characters(byApplyingModifiers: []))
+            } else {
+                // Leave the title bar and buttons working.
+                guard let content = window.contentView,
+                      content.frame.contains(event.locationInWindow),
+                      !(content.hitTest(event.locationInWindow) is NSButton) else { return event }
+                input = .click(count: event.clickCount)
             }
 
-            guard tip.check == .click || tip.check == .doubleClick,
-                  let content = window.contentView,
-                  content.frame.contains(event.locationInWindow),
-                  !(content.hitTest(event.locationInWindow) is NSButton) else { return event }
-            // The first half of a double-click isn't a wrong answer.
-            if tip.check == .click || event.clickCount == 2 {
-                onInput(UserInput(modifiers: modifiers, action: .click(count: event.clickCount)))
-            }
+            let outcome = TryIt.outcome(of: input, modifiers: Self.modifiers(of: event), for: tip)
+            if outcome == .unrelated { return event }
+            onOutcome(outcome)
             return nil
         }
     }

@@ -32,7 +32,7 @@ Untick **Show each day**, press Command-Q, then move the app to the Trash.
 Needs the Swift compiler from Xcode or Apple's Command Line Tools (`xcode-select --install`).
 
 ```sh
-swift run ShortcutCoreTests   # run the tests
+scripts/test.sh               # run the tests (needs Swift 6 or later)
 scripts/build-app.sh          # build the app and disk image in dist/
 swift scripts/make-icon.swift # redraw the icon
 ```
@@ -46,6 +46,7 @@ Add an entry to `Resources/shortcuts.json`. Shortcuts appear in file order.
 ```
 
 - `id` must be unique and should never change, because the app uses it to remember its place.
+- `app` is the name shown above the shortcut. To give a new app its logo, add it to `Sources/ShortcutHelper/AppIcon.swift`.
 - `keys` lists the modifiers (`command`, `option`, `shift`, `control`), then a lowercase key or a gesture.
 - `check` is what Try It listens for: `key`, `click`, `doubleClick`, or `none` if an app can't detect it.
 

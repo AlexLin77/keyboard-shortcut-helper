@@ -7,7 +7,6 @@ let package = Package(
     targets: [
         .target(name: "ShortcutCore"),
         .executableTarget(name: "ShortcutHelper", dependencies: ["ShortcutCore"]),
-        // A plain executable, because the Command Line Tools have no usable test framework.
-        .executableTarget(name: "ShortcutCoreTests", dependencies: ["ShortcutCore"], path: "Tests/ShortcutCoreTests"),
+        .testTarget(name: "ShortcutCoreTests", dependencies: ["ShortcutCore"]),
     ]
 )

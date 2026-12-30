@@ -15,6 +15,7 @@ final class TipWindowController: NSObject, NSWindowDelegate {
     private var session: TryItSession?
 
     private let panel: TipPanel
+    private let appRow = NSStackView()
     private let appLabel = NSTextField(labelWithString: "")
     private let keyRow = NSStackView()
     private let titleLabel = NSTextField(labelWithString: "")
@@ -79,6 +80,7 @@ final class TipWindowController: NSObject, NSWindowDelegate {
         detailLabel.font = .systemFont(ofSize: 13)
         statusLabel.font = .systemFont(ofSize: 12)
         keyRow.spacing = 6
+        appRow.spacing = 6
 
         dailyCheckbox.target = self
         dailyCheckbox.action = #selector(toggleShowEachDay)
@@ -98,7 +100,7 @@ final class TipWindowController: NSObject, NSWindowDelegate {
             daily = notice
         }
 
-        let text = NSStackView(views: [appLabel, keyRow, titleLabel, detailLabel, statusLabel])
+        let text = NSStackView(views: [appRow, keyRow, titleLabel, detailLabel, statusLabel])
         text.orientation = .vertical
         text.alignment = .leading
         text.spacing = 8
@@ -131,6 +133,7 @@ final class TipWindowController: NSObject, NSWindowDelegate {
         index = newIndex
         let tip = tips[index]
         appLabel.stringValue = tip.app
+        appRow.setViews(AppIcon.images(for: tip.app).map(AppIcon.view) + [appLabel], in: .leading)
         titleLabel.stringValue = tip.title
         detailLabel.stringValue = tip.detail
         keyRow.setViews(tip.keys.map { key in
@@ -167,22 +170,23 @@ final class TipWindowController: NSObject, NSWindowDelegate {
         let tip = tips[index]
         panel.makeKey()
         tryButton.title = "Stop"
-        setStatus(tip.check == .key ? "Press the shortcut now. Esc stops."
-                                    : "Try it on an empty part of this window. Esc stops.")
-        session = TryItSession(tip: tip, window: panel) { [weak self] in self?.handle($0, for: tip) }
+        setStatus(tip.check == .key ? "Press the shortcut now. Esc to stop."
+                                    : "Try it on an empty part of this window. Esc to stop.")
+        session = TryItSession(tip: tip, window: panel) { [weak self] in self?.handle($0) }
     }
 
-    private func handle(_ input: UserInput?, for tip: Tip) {
-        guard let input = input else {
-            stopTryIt()
-            setStatus("")
-            return
-        }
-        if tip.matches(input) {
+    private func handle(_ outcome: TryIt.Outcome) {
+        switch outcome {
+        case .matched:
             stopTryIt()
             setStatus("That's it!", color: .systemGreen)
-        } else {
+        case let .wrong(input):
             setStatus("Not quite. That was \(KeyLabel.text(for: input)). Try again.", color: .systemOrange)
+        case .stopped:
+            stopTryIt()
+            setStatus("")
+        case .waiting, .unrelated:
+            break
         }
     }
 
